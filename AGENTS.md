@@ -31,7 +31,7 @@ The GitHub repo is public. Each tracked line is published.
 - Make each Dotfile work on macOS and on Linux (WSL 2, Ubuntu 24.04).
 - Use the conditional syntax of the file format first. Use a chezmoi template only if the format has no conditional syntax.
 - Look for Homebrew in `/opt/homebrew` and in `/home/linuxbrew/.linuxbrew`.
-- On WSL, use only Linux mechanisms: OSC 52 for the clipboard, a terminal pinentry and a Linux ssh agent. Then native Linux also works.
+- On WSL, use only Linux mechanisms: OSC 52 for the clipboard, a terminal pinentry and a Linux ssh agent. Then native Linux also works. The one exception is the Appearance poller, which reads the Windows Appearance with `reg.exe` (ADR 0005).
 - Keep `IgnoreUnknown UseKeychain` as the first line of the ssh config. OpenSSH on Linux stops on unknown options.
 
 ## Keybindings

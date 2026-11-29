@@ -1,0 +1,44 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+{{- if or (eq .chezmoi.os "darwin") $wsl -}}
+#!/bin/sh
+# Load the Appearance poller (ADR 0005) again: the launchd agent on macOS, the
+# systemd user timer on WSL. On other Machines, this script is empty and
+# chezmoi does not run it.
+#
+# chezmoi runs this script after it places the Dotfiles, and again when one of
+# these hashes changes:
+#   plist: {{ include "Library/private_LaunchAgents/dotfiles.zellij-follow-appearance.plist.tmpl" | sha256sum }}
+#   service: {{ include "dot_config/systemd/user/zellij-follow-appearance.service.tmpl" | sha256sum }}
+#   timer: {{ include "dot_config/systemd/user/zellij-follow-appearance.timer.tmpl" | sha256sum }}
+#
+# install.sh loads the poller if it is not loaded, and `install.sh --check`
+# reports it. If this script fails, chezmoi runs it again on the next
+# `chezmoi apply`.
+
+set -eu
+{{ if eq .chezmoi.os "darwin" }}
+label=dotfiles.zellij-follow-appearance
+domain="gui/$(id -u)"
+if ! launchctl print "$domain" >/dev/null 2>&1; then
+    echo "This Machine has no GUI session. The Appearance poller is not loaded." >&2
+    exit 0
+fi
+# bootout returns before launchd removes the job. Wait for the removal, so
+# that bootstrap does not fail.
+launchctl bootout "$domain/$label" 2>/dev/null || true
+tries=0
+while launchctl print "$domain/$label" >/dev/null 2>&1 && [ "$tries" -lt 50 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+done
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"
+{{- else }}
+if [ ! -d /run/systemd/system ]; then
+    echo "systemd is not running. The Appearance poller is not loaded." >&2
+    exit 0
+fi
+systemctl --user daemon-reload
+systemctl --user enable zellij-follow-appearance.timer
+systemctl --user restart zellij-follow-appearance.timer
+{{- end }}
+{{ end -}}

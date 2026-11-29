@@ -1,11 +1,14 @@
 // The built-in tab bar is at the top. zjstatus is at the bottom. It shows the
-// mode and the keys of the mode, and a clock. Update the hint line of a mode
-// when you change the keys of that mode in config.kdl.
+// mode and the keys of the mode. Update the hint line of a mode when you change
+// the keys of that mode in config.kdl.
 // The colors follow the terminal theme. The pill reverses its color: the text
 // takes the background of the theme (white on light, black on dark). The other
 // text uses the default foreground (black on light, white on dark).
-// zjstatus also runs follow-appearance.sh every 5 seconds in each session. The
-// script prints nothing, so {command_appearance} is empty.
+// Do not add a command widget (command_*) to zjstatus. zjstatus v0.25.0 starts
+// the command again at each render while the last run has no result
+// (https://github.com/dj95/zjstatus/issues/327). Each tab runs its own zjstatus.
+// With many tabs, the number of processes increases until the Zellij server has
+// no free file descriptors and stops.
 layout {
     default_tab_template {
         pane size=1 borderless=true {
@@ -15,7 +18,6 @@ layout {
         pane size=1 borderless=true {
             plugin location="file:~/.config/zellij/plugins/zjstatus.wasm" {
                 format_left  "{mode}"
-                format_right "{command_appearance}{command_clock}"
                 format_space ""
 
                 mode_normal       "#[fg=blue,bg=default,reverse,bold] NORMAL #[fg=default,bg=default] Ctrl+Space prefix"
@@ -28,14 +30,6 @@ layout {
                 mode_rename_tab   "#[fg=cyan,bg=default,reverse,bold] RENAME #[fg=default,bg=default] type the name  Enter keep  Esc undo"
                 // zjstatus v0.25.0 has no rename_session key. RenameSession uses this line.
                 mode_default_to_mode "rename_tab"
-
-                command_clock_command  "date \"+%a %d %b %H:%M\""
-                command_clock_format   "#[fg=default,bg=default] {stdout} "
-                command_clock_interval "5"
-
-                command_appearance_command  "sh -c 'exec sh \"$HOME/.config/zellij/follow-appearance.sh\"'"
-                command_appearance_format   "{stdout}"
-                command_appearance_interval "5"
             }
         }
     }

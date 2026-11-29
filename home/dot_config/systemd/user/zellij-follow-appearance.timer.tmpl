@@ -1,0 +1,13 @@
+# Start zellij-follow-appearance.service (the Appearance poller on WSL) every
+# 5 seconds. See that file for how chezmoi places and loads the units.
+[Unit]
+Description=Start zellij-follow-appearance.service every 5 seconds
+
+[Timer]
+OnActiveSec=1s
+OnUnitActiveSec=5s
+# The default accuracy is 1 minute.
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

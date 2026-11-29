@@ -124,27 +124,53 @@ vim.filetype.add({
 })
 
 addplugin("https://github.com/olimorris/onedarkpro.nvim")
--- Follow the macOS appearance (the same signal that ~/.config/zellij/follow-appearance.sh follows for the Zellij
--- theme). The Terminal does not tell nvim about a live change, so poll: on startup, on focus, and every 3s. Falls
--- back to OSC 11 detection off macOS.
+-- Follow the Appearance (docs/CONTEXT.md). The Appearance poller (ADR 0005) writes dark or light to
+-- ~/.local/state/appearance when the Appearance changes. nvim watches the directory of that file and starts no process.
+-- Without the file (no poller on this Machine), nvim reads the macOS appearance with defaults: on startup, on focus and
+-- every 3s, one read at a time. Off macOS, nvim keeps its own OSC 11 detection.
+local state_dir = vim.env.XDG_STATE_HOME or vim.fs.joinpath(vim.env.HOME, '.local', 'state')
+local appearance_file = vim.fs.joinpath(state_dir, 'appearance')
 local function set_theme(dark)
-  local bg = dark and 'dark' or 'light'
-  if vim.o.background == bg and vim.g.colors_name == 'default' then return end
+  local bg, scheme = 'light', 'onelight'
+  if dark then bg, scheme = 'dark', 'onedark' end
+  if vim.o.background == bg and vim.g.colors_name == scheme then return end
   vim.o.background = bg
-  if dark then vim.cmd.colorscheme('onedark') else vim.cmd.colorscheme('onelight') end
+  vim.cmd.colorscheme(scheme)
 end
+-- Apply the Appearance in the poller file. Return false if the file has no value. The poller writes the file in
+-- place, so a read can find it empty. The next event then has the value.
+local function apply_poller_file()
+  local f = io.open(appearance_file, 'r')
+  if not f then return false end
+  local mode = f:read('*l')
+  f:close()
+  if mode ~= 'dark' and mode ~= 'light' then return false end
+  set_theme(mode == 'dark')
+  return true
+end
+local has_poller = apply_poller_file()
+if vim.uv.fs_stat(state_dir) then
+  vim.uv.new_fs_event():start(state_dir, {}, vim.schedule_wrap(function(err, filename)
+    if not err and filename == 'appearance' then has_poller = apply_poller_file() end
+  end))
+end
+local reading = false
 local function sync_theme()
-  if vim.fn.has('mac') == 0 then return end
+  if has_poller or reading or vim.fn.has('mac') == 0 then return end
+  reading = true
   vim.system({ 'defaults', 'read', '-g', 'AppleInterfaceStyle' }, { text = true }, function(r)
+    reading = false
     local dark = r.code == 0 and r.stdout:match('Dark') ~= nil
     vim.schedule(function() set_theme(dark) end)
   end)
 end
-if vim.fn.has('mac') == 1 then
-  local out = vim.fn.system({ 'defaults', 'read', '-g', 'AppleInterfaceStyle' })
-  set_theme(vim.v.shell_error == 0 and out:match('Dark') ~= nil)
-else
-  vim.cmd.colorscheme('default')
+if not has_poller then
+  if vim.fn.has('mac') == 1 then
+    local out = vim.fn.system({ 'defaults', 'read', '-g', 'AppleInterfaceStyle' })
+    set_theme(vim.v.shell_error == 0 and out:match('Dark') ~= nil)
+  else
+    vim.cmd.colorscheme('default')
+  end
 end
 vim.api.nvim_create_autocmd({ 'FocusGained', 'VimResume' }, { callback = sync_theme })
 vim.uv.new_timer():start(3000, 3000, vim.schedule_wrap(sync_theme))

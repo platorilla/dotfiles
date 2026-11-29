@@ -1,0 +1,14 @@
+# The Appearance poller on WSL (ADR 0005). zellij-follow-appearance.timer
+# starts this service every 5 seconds. systemd runs one instance of a unit at a
+# time, so a slow run does not start a second one.
+#
+# chezmoi places this file only on WSL (home/.chezmoiignore). It is a template,
+# so chezmoi places a copy and systemd reads a regular file, not a symlink into
+# the Checkout. The run_onchange script load-appearance-poller.sh loads the
+# units again when this file changes.
+[Unit]
+Description=Apply the Appearance to each Zellij session
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/.config/zellij/follow-appearance.sh

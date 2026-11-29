@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run shellcheck
-        run: shellcheck install.sh tests/install_test.sh
+        run: shellcheck install.sh tests/install_test.sh tests/appearance_poller_check.sh home/dot_config/zellij/follow-appearance.sh
 
   apply:
     name: Apply on ${{ matrix.os }}
@@ -74,8 +74,14 @@ jobs:
           test -L ~/.config/zellij/follow-appearance.sh
           if [ "$RUNNER_OS" = macOS ]; then
             grep -q 'pinentry-mac' ~/.gnupg/gpg-agent.conf
+            agent=~/Library/LaunchAgents/dotfiles.zellij-follow-appearance.plist
+            test -f "$agent"
+            test ! -L "$agent"
+            plutil -lint "$agent"
           else
             grep -q 'pinentry-curses' ~/.gnupg/gpg-agent.conf
+            # The runner is not WSL, so chezmoi places no systemd units.
+            test ! -e ~/.config/systemd
           fi
 
       - name: Check the Brewfile entries for this Platform

@@ -102,7 +102,7 @@ Press Ctrl+Space, then the key. Each key does one action and goes back to Normal
 
 ### Zellij modes with their own keys
 
-The bar at the bottom of Zellij (zjstatus) shows the mode and the keys of the mode, and a clock.
+The bar at the bottom of Zellij (zjstatus) shows the mode and the keys of the mode.
 
 | Mode | Keys |
 |---|---|

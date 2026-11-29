@@ -243,6 +243,7 @@ web_client {
 // colour of the text under it.
 terminal {
     font "ComicShannsMono Nerd Font Mono"
+    font_size 13
     macos_option_as_alt "both"
 }
 
@@ -267,8 +268,10 @@ terminal {
 
 // Theme to use when the host terminal reports a dark color palette.
 // Requires `theme_light` to also be set; otherwise `theme` is used.
-// follow-appearance.sh needs both theme_dark and theme_light. In the Zellij
-// terminal, these themes also set the window background and its 16 colors.
+// The light and dark switch (SetLightTheme, SetDarkTheme) needs both
+// theme_dark and theme_light. The Appearance poller (follow-appearance.sh,
+// ADR 0005) uses this switch. In the Zellij terminal, these themes also set
+// the window background and its 16 colors.
 // The bundled pair stays until the theme choice in ADR 0004 is made.
 //
 theme_dark "default"
@@ -303,9 +306,8 @@ theme_light "default-light"
 //
 // Do not name the layout file "default". The session manager and the menu bar
 // start a new session with the bundled layout "default", not with the file
-// layouts/default.kdl. That session has no zjstatus, so follow-appearance.sh
-// does not run and the theme stays dark. Zellij lists the layout that this
-// option names first.
+// layouts/default.kdl. That session has no zjstatus bar. Zellij lists the
+// layout that this option names first.
 default_layout "main"
 
 // The folder in which Zellij will look for layouts

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Test install.sh in a sandbox: a scratch HOME, a fake Homebrew prefix and
-# stubs for the commands that change the system (brew, fish, chsh, sudo). The
-# test never touches the real home directory and never installs a Package.
+# stubs for the commands that change the system (brew, fish, chsh, sudo,
+# launchctl, systemctl). The test never touches the real home directory, never
+# installs a Package and never loads a launchd agent or a systemd unit.
 #
 # Requirements: git, and chezmoi on PATH (or in $CHEZMOI).
 # Usage: tests/install_test.sh. Set KEEP=1 to keep the scratch directory.
@@ -133,6 +134,30 @@ cat >"$STUBS/dpkg-query" <<'EOF'
 echo 'install ok installed'
 EOF
 
+# launchctl and systemctl: the Appearance poller is loaded while
+# $T/poller-loaded exists. The GUI session (`launchctl print gui/UID`) exists.
+cat >"$STUBS/launchctl" <<EOF
+#!/bin/bash
+echo "launchctl \$*" >>"$LOG"
+case "\$1 \$2" in
+'print gui/'*/*) [ -e "$T/poller-loaded" ] ;;
+'print gui/'*) exit 0 ;;
+'bootstrap gui/'*) touch "$T/poller-loaded" ;;
+'bootout gui/'*) rm -f "$T/poller-loaded" ;;
+*) echo "stub launchctl: unexpected \$*" >&2; exit 2 ;;
+esac
+EOF
+cat >"$STUBS/systemctl" <<EOF
+#!/bin/bash
+echo "systemctl \$*" >>"$LOG"
+case "\$*" in
+'--user is-enabled --quiet '* | '--user is-active --quiet '*) [ -e "$T/poller-loaded" ] ;;
+'--user enable '* | '--user restart '*) touch "$T/poller-loaded" ;;
+'--user daemon-reload') ;;
+*) echo "stub systemctl: unexpected \$*" >&2; exit 2 ;;
+esac
+EOF
+
 chmod +x "$FAKE/bin/"* "$STUBS/"*
 
 # --- The repo under test -------------------------------------------------
@@ -244,6 +269,33 @@ FISH="$FAKE/bin/fish"
 # Setup makes Zellij.app only on macOS.
 on_macos() { [ "$(uname -s)" = Darwin ]; }
 
+# The Appearance poller on this Machine: macos, wsl, wsl-no-systemd or none.
+if on_macos; then
+    POLLER=macos
+elif grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+    if [ -d /run/systemd/system ]; then POLLER=wsl; else POLLER=wsl-no-systemd; fi
+else
+    POLLER=none
+fi
+AGENT="$T/home/Library/LaunchAgents/dotfiles.zellij-follow-appearance.plist"
+
+# expect_poller STATUS: the --check report line of the Appearance poller.
+expect_poller() {
+    case "$POLLER" in
+    macos | wsl) expect_line "$1" 'Appearance poller' ;;
+    wsl-no-systemd) expect_line ok 'Appearance poller: systemd is not running' ;;
+    none) expect_no_output 'Appearance poller' ;;
+    esac
+}
+
+# expect_poller_load: Setup loaded the Appearance poller.
+expect_poller_load() {
+    case "$POLLER" in
+    macos) expect_call "launchctl bootstrap gui/$(id -u) $AGENT" ;;
+    wsl) expect_call "$1" ;;
+    esac
+}
+
 # --- Tests ---------------------------------------------------------------
 
 echo "== --check on a fresh Machine with no Homebrew and no Checkout"
@@ -262,6 +314,7 @@ if on_macos; then
 else
     expect_no_output Zellij.app
 fi
+expect_poller drift
 expect_no_output 'install.sh'
 assert "HOME unchanged" [ "$before" = "$(home_snapshot)" ]
 
@@ -287,6 +340,7 @@ expect_line drift "Login shell: /bin/zsh, not $FISH"
 if on_macos; then
     expect_line drift 'Zellij.app: missing'
 fi
+expect_poller drift
 expect_no_output 'install.sh'
 expect_no_output 'config file template has changed'
 expect_call "brew bundle check --file $BREWFILE --no-upgrade --verbose"
@@ -314,6 +368,15 @@ expect_no_call 'brew bundle install'
 expect_no_call 'fisher update'
 expect_no_call chsh
 expect_no_call 'zellij setup'
+if on_macos; then
+    assert "the launchd agent is a copy" is_copy "$AGENT"
+fi
+case "$POLLER" in
+wsl*) assert "the systemd timer is a copy" is_copy "$T/home/.config/systemd/user/zellij-follow-appearance.timer" ;;
+*) refute "no ~/.config/systemd" [ -e "$T/home/.config/systemd" ] ;;
+esac
+expect_no_call 'launchctl bootstrap'
+expect_no_call 'systemctl --user enable'
 
 echo "== A second Setup --dotfiles-only changes nothing"
 cp "$T/home/.config/chezmoi/chezmoi.toml" "$T/chezmoi.toml.1"
@@ -345,6 +408,7 @@ expect_line ok Dotfiles
 expect_no_output Packages
 expect_no_output 'Login shell'
 expect_no_output Zellij.app
+expect_no_output 'Appearance poller'
 
 echo "== --check after Setup --dotfiles-only finds what the full Setup would do"
 : >"$LOG"
@@ -352,15 +416,22 @@ run_install_sh --check
 expect_status 1
 expect_line ok 'chezmoi config'
 expect_line drift Dotfiles
-assert "the Dotfiles Drift is only the 2 pending scripts" [ "$(count_details Dotfiles)" = 2 ]
+# On other Linux, the load-appearance-poller script is empty, so chezmoi skips it.
+scripts=2
+case "$POLLER" in macos | wsl*) scripts=3 ;; esac
+assert "the Dotfiles Drift is only the $scripts pending scripts" [ "$(count_details Dotfiles)" = "$scripts" ]
 expect_output '^ *R brew-bundle\.sh$'
 expect_output '^ *R fisher-update\.sh$'
+if [ "$scripts" = 3 ]; then
+    expect_output '^ *R load-appearance-poller\.sh$'
+fi
 expect_line drift Packages
 expect_line drift 'fish plugins'
 expect_line drift 'Login shell'
 if on_macos; then
     expect_line drift 'Zellij.app: missing'
 fi
+expect_poller drift
 
 echo "== Setup installs the Packages and changes the login shell"
 : >"$LOG"
@@ -374,6 +445,7 @@ if on_macos; then
 else
     expect_no_call 'zellij setup'
 fi
+expect_poller_load 'systemctl --user restart zellij-follow-appearance.timer'
 run_install_sh --check
 expect_status 0
 expect_line ok Dotfiles
@@ -383,10 +455,12 @@ expect_line ok 'Login shell'
 if on_macos; then
     expect_line ok Zellij.app
 fi
+expect_poller ok
 
-echo "== Setup repairs the Packages and fish plugins that changed by hand"
+echo "== Setup repairs the Packages, fish plugins and Appearance poller that changed by hand"
 echo '→ Formula jq needs to be installed or updated.' >"$FAKE/missing-packages"
 printf 'SETUVAR _fisher_plugins:other/plugin\\x1eanother/plugin\n' >"$T/home/.config/fish/fish_variables"
+rm -f "$T/poller-loaded"
 : >"$LOG"
 run_install_sh --check
 expect_status 1
@@ -397,12 +471,15 @@ expect_output '^ *+ jorgebucaran/fisher$'
 expect_output '^ *- other/plugin$'
 expect_output '^ *- another/plugin$'
 expect_line ok Dotfiles
+expect_poller drift
 expect_no_call '^fish '
+expect_no_call 'launchctl bootstrap'
 : >"$LOG"
 run_install_sh
 expect_status 0
 expect_call "brew bundle install --file $BREWFILE --no-upgrade"
 expect_call "fish -c fisher update"
+expect_poller_load 'systemctl --user enable --now zellij-follow-appearance.timer'
 run_install_sh --check
 expect_status 0
 
@@ -418,6 +495,8 @@ expect_no_call 'fisher update'
 expect_no_call chsh
 expect_no_call sudo
 expect_no_call 'zellij setup'
+expect_no_call 'launchctl bootstrap'
+expect_no_call 'systemctl --user enable'
 
 if on_macos; then
     echo "== Setup makes Zellij.app again after an upgrade of zellij"

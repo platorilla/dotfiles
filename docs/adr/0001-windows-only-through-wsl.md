@@ -5,7 +5,7 @@ date: 2026-11-21
 
 # Windows is supported only through WSL
 
-On a Windows PC, the Machine is a WSL 2 distro (Ubuntu 24.04 is the tested target), and Windows itself is not a Platform. Dotfiles never call into Windows: the clipboard goes through OSC 52, gpg uses a terminal pinentry, and ssh uses a Linux agent, so what works in WSL also works on native Linux. Native Windows was rejected because the login shell (fish) and the package manager (Homebrew) have no native Windows builds, so it would need a second shell configuration and a second package list to run the same tools that WSL already runs.
+On a Windows PC, the Machine is a WSL 2 distro (Ubuntu 24.04 is the tested target), and Windows itself is not a Platform. Dotfiles never call into Windows, except the Appearance poller (ADR 0005): the clipboard goes through OSC 52, gpg uses a terminal pinentry, and ssh uses a Linux agent, so what works in WSL also works on native Linux. Native Windows was rejected because the login shell (fish) and the package manager (Homebrew) have no native Windows builds, so it would need a second shell configuration and a second package list to run the same tools that WSL already runs.
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,7 @@ flowchart LR
 
 - The Windows side (Docker Desktop, the Nerd Font) is installed by `winget` lines in the Brewfile, under `if OS.wsl?`. `brew bundle` runs them from inside WSL, and they do nothing on macOS or native Linux. A Windows package with no winget ID becomes a README step instead. Windows Terminal ships with Windows 11 and is not listed.
 - WSL 1 is not supported: Homebrew treats it as Tier 3.
+- One Dotfile calls into Windows: on WSL, the Appearance poller reads the Windows Appearance with `reg.exe` (ADR 0005). Windows Terminal gives no other source. The poller changes nothing on the Windows side, and the call does not run on native Linux.
 
 ## Native Windows limitations
 

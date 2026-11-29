@@ -1,5 +1,11 @@
 {{- /* Target paths that chezmoi does not place on this Machine. */ -}}
 {{ if ne .chezmoi.os "darwin" }}
-# macOS only: the archived Ghostty Dotfile is under ~/Library.
+# macOS only: the archived Ghostty Dotfile and the launchd agent of the
+# Appearance poller are under ~/Library.
 Library
+{{ end }}
+{{ if not (and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft")) }}
+# WSL only: the systemd units of the Appearance poller. Ignore the directory,
+# so that chezmoi does not make an empty ~/.config/systemd.
+.config/systemd
 {{ end }}

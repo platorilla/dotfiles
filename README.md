@@ -50,10 +50,13 @@ edit to the Checkout. Templates, such as `gpg-agent.conf`, are copies.
     1. Clones the repo to `~/github.com/ginolatorilla/dotfiles` if you run it
        from `curl`.
     1. Runs `chezmoi init --apply`, which places the Dotfiles and then runs
-       `brew bundle --global` and `fisher update`.
+       `brew bundle --global` and `fisher update`, and loads the Appearance
+       poller.
     1. Installs the Packages and fish plugins that are still missing.
     1. On macOS, makes `~/Applications/Zellij.app`, the Terminal. It makes
        the app again when the app is older than Homebrew's zellij.
+    1. On macOS and WSL, loads the Appearance poller if it is not loaded
+       (see [ADR 0005](docs/adr/0005-one-appearance-poller-for-each-machine.md)).
     1. Makes Homebrew fish the login shell.
 
 1. Copy the Secrets by hand. The repo and the Local overrides never hold
@@ -79,8 +82,9 @@ Zellij.app is the Terminal and the Multiplexer in one program (see
   press `Ctrl+Space w` (session manager).
 - `Cmd+W` closes the window and detaches the session. The session continues
   to run. To end a session, press `Ctrl+Space q`.
-- The theme follows the macOS appearance. zjstatus runs
-  `~/.config/zellij/follow-appearance.sh` every 5 seconds in each session.
+- The theme follows the macOS appearance in 5 seconds or less. The
+  Appearance poller, a launchd agent, applies it to each session (see
+  [ADR 0005](docs/adr/0005-one-appearance-poller-for-each-machine.md)).
 - The Ghostty Dotfile is Archived. chezmoi still places it, so Ghostty works
   as a fallback where it is installed. Setup does not install Ghostty.
 
@@ -144,9 +148,12 @@ each Setup step:
   step. This counts as Drift.
 
 The steps are the apt prerequisites (Linux only), Homebrew, the Checkout, the
-chezmoi config, the Dotfiles, the Packages, Zellij.app (macOS only), the fish
-plugins and the login shell. Outdated Packages are not Drift. A Zellij.app
-that is older than Homebrew's zellij is Drift.
+chezmoi config, the Dotfiles, the Packages, Zellij.app (macOS only), the
+Appearance poller (macOS and WSL only), the fish plugins and the login shell.
+Outdated Packages are not Drift. A Zellij.app that is older than Homebrew's
+zellij is Drift. An Appearance poller that is not loaded is Drift. If the Mac
+has no GUI session or WSL has no systemd, the line is `ok`, because Setup
+cannot load the poller.
 
 The command exits with status 0 if there is no Drift, 1 if there is Drift,
 and 2 if there is an error. With `--dotfiles-only`, it checks only what
@@ -220,19 +227,25 @@ Machine and installs no Package. It needs `git` and chezmoi.
 
 ### The Zellij terminal does not read the macOS appearance
 
-Zellij.app opens each window with the dark theme. In light mode,
-`follow-appearance.sh` changes the session to the light theme in 5 seconds
-or less.
+Zellij.app opens each window with the dark theme. In light mode, the
+Appearance poller changes the session to the light theme in 5 seconds or
+less.
 
-### On Linux, Zellij sessions created in Zellij can be dark in light mode
+### On Linux, Zellij can be dark in light mode
 
-`follow-appearance.sh` does nothing on Linux. Zellij 0.46.0 asks the Terminal
-for its light or dark mode only when the client starts. When the client
-switches to a new session, it does not ask again, so the new session uses the
-dark default
+On WSL, the Appearance poller reads the Windows light or dark mode with
+`reg.exe` and applies it to each session in 5 seconds or less. The poller is
+a systemd user timer, so it needs systemd in WSL. Windows Terminal sends no
+light or dark reports (CSI 2031), so Zellij cannot read the mode from it
+([source](https://github.com/microsoft/terminal/pull/20335)).
+
+On other Linux Machines, there is no Appearance poller. Zellij 0.46.0 follows
+a Terminal that sends CSI 2031 reports. When the client switches to a new
+session, it does not ask the Terminal again, so the new session uses the dark
+default
 ([source](https://github.com/zellij-org/zellij/blob/v0.46.0/zellij-client/src/lib.rs#L1385)).
 
-To give the session the light theme, do one of these steps:
+To give a session the light theme, do one of these steps:
 
 - Press `Ctrl+Space :` and run the `SetLightTheme` action.
 - Run `zellij action set-light-theme` in a pane.

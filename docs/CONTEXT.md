@@ -70,6 +70,16 @@ _Avoid_: workspace, mux
 The Terminal, the Multiplexer or the program in a pane, in the order that a key press reaches them. One program can fill two Layers.
 _Avoid_: level, tier
 
+### Light and dark
+
+**Appearance**:
+The light or dark mode of the operating system that shows the Terminal: macOS on a Mac, or Windows on the PC that hosts a WSL Machine.
+_Avoid_: theme (a program's set of colors), dark mode, color scheme
+
+**Appearance poller**:
+The one background job on a Machine that reads the Appearance and gives it to Zellij and nvim.
+_Avoid_: theme follower, follow-appearance
+
 ### Keys
 
 **Cmd shortcut**:

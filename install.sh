@@ -23,7 +23,8 @@ run changes nothing if nothing changed.
                     install the missing Packages and fish plugins, and make
                     Homebrew fish the login shell. On macOS, make
                     ~/Applications/Zellij.app if it is missing or older than
-                    Homebrew's zellij.
+                    Homebrew's zellij. On macOS and WSL, load the Appearance
+                    poller if it is not loaded.
   --dotfiles-only   Place the Dotfiles only. Do not install the Packages and
                     do not change the login shell.
   --force           Let chezmoi overwrite or restore a Dotfile that changed in
@@ -255,6 +256,53 @@ install_zellij_app() {
     "$zellij" setup --install-desktop-entry
 }
 
+# The Appearance poller (ADR 0005) is a launchd agent on macOS and a systemd
+# user timer on WSL. The run_onchange script load-appearance-poller.sh loads
+# it when its file changes. Setup loads it again if it is not loaded.
+readonly POLLER_LABEL=dotfiles.zellij-follow-appearance
+readonly POLLER_TIMER=zellij-follow-appearance.timer
+
+is_wsl() { grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; }
+
+# Return 0 if this Machine has an Appearance poller: macOS or WSL.
+has_poller() { [ "$(uname -s)" = Darwin ] || is_wsl; }
+
+# Print why Setup cannot load the Appearance poller. Print nothing if it can.
+poller_blocker() {
+    if [ "$(uname -s)" = Darwin ]; then
+        launchctl print "gui/$(id -u)" >/dev/null 2>&1 || echo 'no GUI session'
+    elif [ ! -d /run/systemd/system ]; then
+        echo 'systemd is not running'
+    fi
+}
+
+poller_loaded() {
+    if [ "$(uname -s)" = Darwin ]; then
+        launchctl print "gui/$(id -u)/$POLLER_LABEL" >/dev/null 2>&1
+    else
+        systemctl --user is-enabled --quiet "$POLLER_TIMER" &&
+            systemctl --user is-active --quiet "$POLLER_TIMER"
+    fi
+}
+
+load_appearance_poller() {
+    local blocker
+    has_poller || return 0
+    blocker="$(poller_blocker)"
+    if [ -n "$blocker" ]; then
+        log "Not loading the Appearance poller: $blocker"
+        return 0
+    fi
+    poller_loaded && return 0
+    log "Loading the Appearance poller"
+    if [ "$(uname -s)" = Darwin ]; then
+        launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$POLLER_LABEL.plist"
+    else
+        systemctl --user daemon-reload
+        systemctl --user enable --now "$POLLER_TIMER"
+    fi
+}
+
 login_shell() {
     local user="${USER:-$(id -un)}"
     if [ "$(uname -s)" = Darwin ]; then
@@ -393,6 +441,18 @@ check_zellij_app() {
     fi
 }
 
+check_appearance_poller() {
+    local blocker
+    blocker="$(poller_blocker)"
+    if [ -n "$blocker" ]; then
+        report ok "Appearance poller: $blocker, so Setup skips this step"
+    elif poller_loaded; then
+        report ok 'Appearance poller'
+    else
+        report drift 'Appearance poller: not loaded'
+    fi
+}
+
 check_fish_plugins() {
     local out
     if out="$(fish_plugin_drift)"; then
@@ -472,6 +532,9 @@ check_drift() {
             report 'not checked' 'Zellij.app: no Homebrew'
         fi
     fi
+    if has_poller; then
+        check_appearance_poller
+    fi
     if [ "$have_checkout" = true ]; then
         check_fish_plugins
     else
@@ -532,6 +595,7 @@ main() {
         if [ "$(uname -s)" = Darwin ]; then
             install_zellij_app
         fi
+        load_appearance_poller
         set_login_shell
     fi
     log "Done"

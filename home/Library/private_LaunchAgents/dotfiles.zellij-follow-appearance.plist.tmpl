@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+The Appearance poller on macOS (ADR 0005). launchd runs follow-appearance.sh
+every 5 seconds, and it does not start the job while the last run continues.
+
+chezmoi places this file as a copy, because it is a template. The copy holds
+the absolute path of the script. The run_onchange script
+load-appearance-poller.sh loads the agent again when this file changes.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>dotfiles.zellij-follow-appearance</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>{{ .chezmoi.homeDir }}/.config/zellij/follow-appearance.sh</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StartInterval</key>
+    <integer>5</integer>
+    <!-- By default, launchd starts a job at most once every 10 seconds. -->
+    <key>ThrottleInterval</key>
+    <integer>1</integer>
+</dict>
+</plist>

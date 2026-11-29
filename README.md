@@ -52,6 +52,8 @@ edit to the Checkout. Templates, such as `gpg-agent.conf`, are copies.
     1. Runs `chezmoi init --apply`, which places the Dotfiles and then runs
        `brew bundle --global` and `fisher update`.
     1. Installs the Packages and fish plugins that are still missing.
+    1. On macOS, makes `~/Applications/Zellij.app`, the Terminal. It makes
+       the app again when the app is older than Homebrew's zellij.
     1. Makes Homebrew fish the login shell.
 
 1. Copy the Secrets by hand. The repo and the Local overrides never hold
@@ -63,7 +65,24 @@ edit to the Checkout. Templates, such as `gpg-agent.conf`, are copies.
 1. Write the Local overrides for this Machine. See
    [Adding Machine-specific settings](#adding-machine-specific-settings).
 
-1. Open a new terminal and make sure that fish starts with no errors.
+1. Open a new Terminal and make sure that fish starts with no errors. On
+   macOS, the Terminal is Zellij.app in `~/Applications`. On WSL, the
+   Terminal is Windows Terminal.
+
+### Using Zellij.app on macOS
+
+Zellij.app is the Terminal and the Multiplexer in one program (see
+[ADR 0004](docs/adr/0004-zellij-is-the-terminal-on-macos.md)).
+[`docs/cheatsheet.md`](docs/cheatsheet.md) lists the keys.
+
+- Each window opens a new session. To go to a named session, or to make one,
+  press `Ctrl+Space w` (session manager).
+- `Cmd+W` closes the window and detaches the session. The session continues
+  to run. To end a session, press `Ctrl+Space q`.
+- The theme follows the macOS appearance. zjstatus runs
+  `~/.config/zellij/follow-appearance.sh` every 5 seconds in each session.
+- The Ghostty Dotfile is Archived. chezmoi still places it, so Ghostty works
+  as a fallback where it is installed. Setup does not install Ghostty.
 
 ### Setting up the Windows side of WSL
 
@@ -125,8 +144,9 @@ each Setup step:
   step. This counts as Drift.
 
 The steps are the apt prerequisites (Linux only), Homebrew, the Checkout, the
-chezmoi config, the Dotfiles, the Packages, the fish plugins and the login
-shell. Outdated Packages are not Drift.
+chezmoi config, the Dotfiles, the Packages, Zellij.app (macOS only), the fish
+plugins and the login shell. Outdated Packages are not Drift. A Zellij.app
+that is older than Homebrew's zellij is Drift.
 
 The command exits with status 0 if there is no Drift, 1 if there is Drift,
 and 2 if there is an error. With `--dotfiles-only`, it checks only what
@@ -185,8 +205,8 @@ Dotfile below includes its Local override if the file exists:
 ## Testing install.sh
 
 The test runs `install.sh` with a scratch home directory and stubs for
-`brew`, `fish`, `chsh` and `sudo`, so it changes nothing on the Machine and
-installs no Package. It needs `git` and chezmoi.
+`brew`, `fish`, `zellij`, `chsh` and `sudo`, so it changes nothing on the
+Machine and installs no Package. It needs `git` and chezmoi.
 
 1. Run the test:
 
@@ -198,26 +218,32 @@ installs no Package. It needs `git` and chezmoi.
 
 ## Known limitations
 
-### Zellij sessions created in Zellij are dark in light mode
+### The Zellij terminal does not read the macOS appearance
 
-When Ghostty uses its light theme, a Zellij session that you create from the
-session manager, or with `zellij action switch-session`, has the dark theme.
-A session that you start from Ghostty, for example with `zellij -s agents`,
-has the light theme.
+Zellij.app opens each window with the dark theme. In light mode,
+`follow-appearance.sh` changes the session to the light theme in 5 seconds
+or less.
 
-Zellij 0.46.0 asks the terminal for its light or dark mode only when the
-client starts. When the client switches to a new session, it does not ask
-again, so the new session uses the dark default
+### On Linux, Zellij sessions created in Zellij can be dark in light mode
+
+`follow-appearance.sh` does nothing on Linux. Zellij 0.46.0 asks the Terminal
+for its light or dark mode only when the client starts. When the client
+switches to a new session, it does not ask again, so the new session uses the
+dark default
 ([source](https://github.com/zellij-org/zellij/blob/v0.46.0/zellij-client/src/lib.rs#L1385)).
-No Zellij setting fixes this and also keeps the automatic change between
-light and dark.
 
 To give the session the light theme, do one of these steps:
 
 - Press `Ctrl+Space :` and run the `SetLightTheme` action.
 - Run `zellij action set-light-theme` in a pane.
 
-When you upgrade Zellij, check if this limitation is still there.
+### The backgrounds of nvim and Zellij are different
+
+Zellij uses its bundled `default` and `default-light` themes until the theme
+choice in [ADR 0004](docs/adr/0004-zellij-is-the-terminal-on-macos.md) is
+made. nvim uses onedark and onelight, which have other background colors.
+
+When you upgrade Zellij, check if these limitations are still there.
 
 ## Repo layout
 
@@ -227,7 +253,7 @@ When you upgrade Zellij, check if this limitation is still there.
 ├── .github/workflows/check.yml   # CI check on macOS and Ubuntu
 ├── home/                         # chezmoi source: the Dotfiles
 │   ├── .chezmoi.toml.tmpl        # chezmoi config: source dir, symlink mode
-│   ├── .chezmoiignore            # Paths not placed on Linux
+│   ├── .chezmoiignore            # Paths not placed on a Platform
 │   ├── dot_Brewfile              # The Packages
 │   └── run_onchange_after_*.sh.tmpl
 ├── docs/CONTEXT.md               # Glossary

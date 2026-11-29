@@ -2,6 +2,8 @@
 // mode and the keys of the mode, and a clock. Update the hint line of a mode
 // when you change the keys of that mode in config.kdl.
 // The colors are ANSI names, so that they follow the terminal theme.
+// zjstatus also runs follow-appearance.sh every 5 seconds in each session. The
+// script prints nothing, so {command_appearance} is empty.
 layout {
     default_tab_template {
         pane size=1 borderless=true {
@@ -11,7 +13,7 @@ layout {
         pane size=1 borderless=true {
             plugin location="file:~/.config/zellij/plugins/zjstatus.wasm" {
                 format_left  "{mode}"
-                format_right "{command_clock}"
+                format_right "{command_appearance}{command_clock}"
                 format_space ""
 
                 mode_normal       "#[bg=blue,fg=black,bold] NORMAL #[fg=white] Ctrl+Space prefix"
@@ -28,6 +30,10 @@ layout {
                 command_clock_command  "date \"+%a %d %b %H:%M\""
                 command_clock_format   "#[fg=white] {stdout} "
                 command_clock_interval "5"
+
+                command_appearance_command  "sh -c 'exec sh \"$HOME/.config/zellij/follow-appearance.sh\"'"
+                command_appearance_format   "{stdout}"
+                command_appearance_interval "5"
             }
         }
     }

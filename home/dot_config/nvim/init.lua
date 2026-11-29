@@ -16,6 +16,8 @@ vim.opt.tabstop = 4
 vim.opt.expandtab = true
 vim.opt.wrap = false
 vim.opt.cursorline = true
+-- A block cursor in each mode, because the bar of the Zellij terminal is thin. The block blinks in Insert mode.
+vim.opt.guicursor = 'n-v-c-sm:block,i-ci-ve:block-blinkwait175-blinkoff150-blinkon175,r-cr-o:hor20'
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.hlsearch = false
@@ -32,7 +34,7 @@ map('c', '<down>', function() return vim.fn.wildmenumode() == 1 and '<c-n>' or '
 map('c', '<up>', function() return vim.fn.wildmenumode() == 1 and '<c-p>' or '<up>' end, { expr = true })
 
 -- Plugins that replace the VS Code Vim extension features
--- VS Code Cmd shortcuts. Ghostty sends Cmd+<key> as Alt+<key> (see config.ghostty).
+-- VS Code Cmd shortcuts. Zellij writes Cmd+<key> as Alt+<key> (the Super binds in zellij/config.kdl).
 map(both, '<M-s>', '<cmd>write<cr>', { desc = 'Cmd+S save' })
 map('n', '<M-j>', '<leader>t', { remap = true, desc = 'Cmd+J terminal panel' })
 map({ 'i', 'v' }, '<M-j>', '<esc><leader>t', { remap = true })
@@ -122,8 +124,9 @@ vim.filetype.add({
 })
 
 addplugin("https://github.com/olimorris/onedarkpro.nvim")
--- Follow the macOS appearance (the same signal Ghostty's light/dark theme follows). tmux does not relay live
--- terminal colour changes, so poll: on startup, on focus, and every 3s. Falls back to OSC 11 detection off macOS.
+-- Follow the macOS appearance (the same signal that ~/.config/zellij/follow-appearance.sh follows for the Zellij
+-- theme). The Terminal does not tell nvim about a live change, so poll: on startup, on focus, and every 3s. Falls
+-- back to OSC 11 detection off macOS.
 local function set_theme(dark)
   local bg = dark and 'dark' or 'light'
   if vim.o.background == bg and vim.g.colors_name == 'default' then return end
@@ -221,7 +224,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
   end,
 })
 addplugin("https://github.com/iamcco/markdown-preview.nvim")
--- Cmd+Shift+V markdown preview (VS Code). Ghostty sends Cmd+Shift+V as Alt+Shift+V.
+-- Cmd+Shift+V markdown preview (VS Code). Zellij writes Cmd+Shift+V as Alt+Shift+V.
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'markdown',
   callback = function(ev)

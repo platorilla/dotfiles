@@ -270,10 +270,8 @@ if OS.mac?
 
   cask "font-fira-code"
   cask "font-fira-code-nerd-font"
-  # The font in the Ghostty Dotfile
+  # The font of the Zellij terminal (the terminal block in the Zellij Dotfile)
   cask "font-comic-shanns-mono-nerd-font"
-  # Terminal emulator that uses platform-native UI and GPU acceleration
-  cask "ghostty"
 end
 
 # ---------------------------------------------------------------------------

@@ -28,6 +28,10 @@ _Avoid_: config, config file
 Software this repo installs on a Machine, whatever installer it uses.
 _Avoid_: tool, app
 
+**Archived**:
+Describes a Dotfile that stays in the repo for history but is no longer maintained. Setup still places it, but no rule or doc keeps it up to date.
+_Avoid_: deprecated, legacy, retired
+
 **Local override**:
 An untracked file on one Machine that a Dotfile includes, holding settings or Packages that are specific to that Machine or Private.
 _Avoid_: vars, host vars
@@ -52,6 +56,20 @@ _Avoid_: employer, work, internal, confidential
 A credential, such as a private key or a token. Secrets are never stored in the repo or in Local overrides.
 _Avoid_: private (for credentials)
 
+### Layers
+
+**Terminal**:
+The program that draws the window and turns each key press into bytes for the programs inside it, such as Ghostty, Windows Terminal or the Zellij terminal.
+_Avoid_: emulator, console
+
+**Multiplexer**:
+The program that splits a Terminal into panes, tabs and sessions, and keeps the sessions alive after the Terminal closes, such as Zellij or tmux.
+_Avoid_: workspace, mux
+
+**Layer**:
+The Terminal, the Multiplexer or the program in a pane, in the order that a key press reaches them. One program can fill two Layers.
+_Avoid_: level, tier
+
 ### Keys
 
 **Cmd shortcut**:
@@ -59,5 +77,5 @@ A VS Code-style Cmd+key press on macOS that reaches nvim as an Alt+key press.
 _Avoid_: Mac shortcut, super key
 
 **Prefix key**:
-Ctrl+Space, the key that makes the terminal multiplexer (Zellij or tmux) read the next key as a command.
+Ctrl+Space, the key that makes the Multiplexer (Zellij or tmux) read the next key as a command.
 _Avoid_: leader (nvim's Space), tmux key

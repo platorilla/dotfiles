@@ -1,6 +1,6 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Starship prompt for fish (vi mode) in Ghostty with Fira Code Nerd Font.
+# Starship prompt for fish (vi mode). The Terminal must use a Nerd Font.
 # Frame layout adapted from a3chron/phex (https://stellar.a3chron.dev/a3chron/phex).
 #
 #   ╭─ 󱃾 prod-cluster (apps)  demo-account@eu-west-2 ──╌╌  v1.26.10  v4.3.2        main *7!2 ─╮

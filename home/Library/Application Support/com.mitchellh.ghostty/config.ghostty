@@ -1,3 +1,9 @@
+# ARCHIVED. Ghostty is not the Terminal of this repo any more. Zellij.app is
+# the Terminal on macOS (docs/adr/0004-zellij-is-the-terminal-on-macos.md).
+# This file stays for history and as a fallback: chezmoi still places it, but
+# the Brewfile does not install Ghostty and docs/cheatsheet.md does not list
+# the keys of this file. Do not update this file with keybinding changes.
+
 font-family = ComicShannsMono Nerd Font Mono
 theme = light:Atom One Light,dark:Andromeda
 macos-option-as-alt = true
@@ -18,3 +24,8 @@ keybind = cmd+s=text:\x1bs
 keybind = cmd+j=text:\x1bj
 keybind = cmd+slash=text:\x1b/
 keybind = cmd+shift+v=text:\x1bV
+
+cursor-color = cell-foreground
+cursor-text = cell-background
+# Thicker bar cursor (insert mode). Pixels.
+adjust-cursor-thickness = 1

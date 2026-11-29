@@ -4,8 +4,8 @@ This repo sets up the home directory of each Machine. chezmoi places the Dotfile
 
 ## Read first
 
-- `docs/CONTEXT.md`: the glossary. Use its terms (Machine, Platform, Checkout, Dotfile, Package, Local override, Setup, Drift, Private, Secret) in code, commits and docs.
-- `docs/adr/`: the decisions about Platform support, the package manager and Private items. Read the ADRs before you change these areas.
+- `docs/CONTEXT.md`: the glossary. Use its terms (Machine, Platform, Checkout, Dotfile, Package, Local override, Setup, Drift, Private, Secret, Archived, Terminal, Multiplexer, Layer) in code, commits and docs.
+- `docs/adr/`: the decisions about Platform support, the package manager, Private items and the Terminal on macOS. Read the ADRs before you change these areas.
 
 ## Public repo
 
@@ -24,6 +24,7 @@ The GitHub repo is public. Each tracked line is published.
 - Put `.chezmoiignore` inside `home/`. chezmoi ignores all other source files whose names start with a dot.
 - Live Dotfiles can be ahead of the repo, because tools such as lean-ctx and Claude Code add blocks to them. Run `chezmoi status` before you change a Dotfile.
 - Review the edits that tools made in `git status` before you commit.
+- Do not update an Archived Dotfile, for example the Ghostty Dotfile. The rules in this file do not apply to it.
 
 ## Platforms
 
@@ -35,13 +36,15 @@ The GitHub repo is public. Each tracked line is published.
 
 ## Keybindings
 
-`docs/cheatsheet.md` is the single source of truth for the keys of Ghostty, Zellij, nvim and fish. It shows the key path: which layer reads each key first.
+`docs/cheatsheet.md` is the single source of truth for the keys of the Zellij terminal, Zellij, nvim and fish. It shows the key path: which Layer reads each key first.
 
 - Give each key one owner. Before you add or change a key, find it in `docs/cheatsheet.md` and in the config of each tool. If two tools bind the same key, move one of them.
 - Choose keys that no macOS system shortcut uses. Choose keys that also work in the WSL terminal, or record the difference in the cheatsheet.
-- When a Cmd shortcut or an Option key goes through Ghostty, check that the byte sequence that Ghostty sends is not the sequence of another key (for example, Cmd+B and Option+Left).
-- Update `docs/cheatsheet.md` in the same commit as each keybinding change, in Ghostty, Zellij, nvim or fish. Add, change and remove rows, and correct the key path diagram if a layer changes.
-- Before you finish, compare the cheatsheet with the configs. Each key in one must be in the other.
+- Bind each Cmd shortcut as `Super` in the Normal mode of Zellij, in `home/dot_config/zellij/config.kdl`.
+- Make sure that the bytes of a Cmd shortcut are not the bytes of another key (for example, Cmd+B and Option+Left).
+- Do not bind a window key of the Zellij terminal, for example Cmd+W. The window keeps these keys. The cheatsheet lists them.
+- Update `docs/cheatsheet.md` in the same commit as each keybinding change, in Zellij, nvim or fish. Add, change and remove rows, and correct the key path diagram if a Layer changes.
+- Before you finish, compare the cheatsheet with the configs. Each key in one must be in the other. Do not compare the Archived Ghostty Dotfile.
 - Update the zjstatus hint line of the mode in `home/dot_config/zellij/layouts/default.kdl` in the same commit as each Zellij key change.
 
 ## Packages

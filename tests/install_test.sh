@@ -76,6 +76,32 @@ EOF
 sed -i.bak "s|@LOG@|$LOG|" "$FAKE/bin/fish"
 rm "$FAKE/bin/fish.bak"
 
+# zellij: the version is in $FAKE/zellij-version. `setup
+# --install-desktop-entry` writes a Zellij.app with only an Info.plist.
+echo 0.46.0 >"$FAKE/zellij-version"
+cat >"$FAKE/bin/zellij" <<EOF
+#!/bin/bash
+echo "zellij \$*" >>"$LOG"
+version="\$(cat "$FAKE/zellij-version")"
+case "\$*" in
+--version) echo "zellij \$version" ;;
+'setup --install-desktop-entry')
+    mkdir -p "\$HOME/Applications/Zellij.app/Contents"
+    cat >"\$HOME/Applications/Zellij.app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleShortVersionString</key>
+    <string>\$version</string>
+</dict>
+</plist>
+PLIST
+    ;;
+*) echo "stub zellij: unexpected \$*" >&2; exit 2 ;;
+esac
+EOF
+
 # id and getent: the login shell is in $T/login-shell. They fail while
 # $T/broken exists.
 cat >"$STUBS/id" <<EOF
@@ -112,11 +138,15 @@ chmod +x "$FAKE/bin/"* "$STUBS/"*
 # --- The repo under test -------------------------------------------------
 
 # The origin to clone: the files of this working tree, with the Homebrew
-# prefixes in the run_onchange scripts replaced by the fake prefix.
+# prefixes in the run_onchange scripts replaced by the fake prefix. A file
+# that is deleted but not staged is in the index, not in the working tree, so
+# the copy skips it.
 ORIGIN="$T/origin"
 mkdir -p "$ORIGIN"
 git -C "$REPO" ls-files -z --cached --others --exclude-standard |
-    (cd "$REPO" && tar --null -T - -cf -) | tar -C "$ORIGIN" -xf -
+    (cd "$REPO" && while IFS= read -r -d '' file; do
+        if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
+    done | tar --null -T - -cf -) | tar -C "$ORIGIN" -xf -
 for script in "$ORIGIN"/home/run_onchange_*; do
     sed -i.bak "s|^for brew_prefix in .*; do$|for brew_prefix in $FAKE; do|" "$script"
     rm "$script.bak"
@@ -211,6 +241,9 @@ home_changes() {
 BREWFILE="$CHECKOUT/home/dot_Brewfile"
 FISH="$FAKE/bin/fish"
 
+# Setup makes Zellij.app only on macOS.
+on_macos() { [ "$(uname -s)" = Darwin ]; }
+
 # --- Tests ---------------------------------------------------------------
 
 echo "== --check on a fresh Machine with no Homebrew and no Checkout"
@@ -224,6 +257,11 @@ expect_line 'not checked' Dotfiles
 expect_line 'not checked' Packages
 expect_line 'not checked' 'fish plugins'
 expect_line 'not checked' 'Login shell'
+if on_macos; then
+    expect_line 'not checked' 'Zellij.app: no Homebrew'
+else
+    expect_no_output Zellij.app
+fi
 expect_no_output 'install.sh'
 assert "HOME unchanged" [ "$before" = "$(home_snapshot)" ]
 
@@ -246,6 +284,9 @@ expect_output 'Formula chezmoi needs to be installed'
 expect_line drift 'fish plugins'
 expect_output '+ jorgebucaran/fisher'
 expect_line drift "Login shell: /bin/zsh, not $FISH"
+if on_macos; then
+    expect_line drift 'Zellij.app: missing'
+fi
 expect_no_output 'install.sh'
 expect_no_output 'config file template has changed'
 expect_call "brew bundle check --file $BREWFILE --no-upgrade --verbose"
@@ -272,6 +313,7 @@ assert "the chezmoi config selects symlink mode" \
 expect_no_call 'brew bundle install'
 expect_no_call 'fisher update'
 expect_no_call chsh
+expect_no_call 'zellij setup'
 
 echo "== A second Setup --dotfiles-only changes nothing"
 cp "$T/home/.config/chezmoi/chezmoi.toml" "$T/chezmoi.toml.1"
@@ -302,6 +344,7 @@ expect_line ok 'chezmoi config'
 expect_line ok Dotfiles
 expect_no_output Packages
 expect_no_output 'Login shell'
+expect_no_output Zellij.app
 
 echo "== --check after Setup --dotfiles-only finds what the full Setup would do"
 : >"$LOG"
@@ -315,6 +358,9 @@ expect_output '^ *R fisher-update\.sh$'
 expect_line drift Packages
 expect_line drift 'fish plugins'
 expect_line drift 'Login shell'
+if on_macos; then
+    expect_line drift 'Zellij.app: missing'
+fi
 
 echo "== Setup installs the Packages and changes the login shell"
 : >"$LOG"
@@ -323,12 +369,20 @@ expect_status 0
 expect_call 'brew bundle --global'
 expect_call "fish -c fisher update"
 expect_call "chsh -s $FISH"
+if on_macos; then
+    expect_call 'zellij setup --install-desktop-entry'
+else
+    expect_no_call 'zellij setup'
+fi
 run_install_sh --check
 expect_status 0
 expect_line ok Dotfiles
 expect_line ok Packages
 expect_line ok 'fish plugins'
 expect_line ok 'Login shell'
+if on_macos; then
+    expect_line ok Zellij.app
+fi
 
 echo "== Setup repairs the Packages and fish plugins that changed by hand"
 echo '→ Formula jq needs to be installed or updated.' >"$FAKE/missing-packages"
@@ -363,6 +417,23 @@ expect_no_call 'brew bundle --global'
 expect_no_call 'fisher update'
 expect_no_call chsh
 expect_no_call sudo
+expect_no_call 'zellij setup'
+
+if on_macos; then
+    echo "== Setup makes Zellij.app again after an upgrade of zellij"
+    echo 0.47.0 >"$FAKE/zellij-version"
+    : >"$LOG"
+    run_install_sh --check
+    expect_status 1
+    expect_line drift 'Zellij.app: 0.46.0, not 0.47.0'
+    expect_no_call 'zellij setup'
+    run_install_sh
+    expect_status 0
+    expect_call 'zellij setup --install-desktop-entry'
+    run_install_sh --check
+    expect_status 0
+    expect_line ok Zellij.app
+fi
 
 echo "== --check finds a deleted Dotfile"
 rm "$T/home/.vimrc"

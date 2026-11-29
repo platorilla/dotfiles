@@ -1,5 +1,5 @@
 {{- /* Target paths that chezmoi does not place on this Machine. */ -}}
 {{ if ne .chezmoi.os "darwin" }}
-# macOS only: the Ghostty Dotfile is under ~/Library.
+# macOS only: the archived Ghostty Dotfile is under ~/Library.
 Library
 {{ end }}

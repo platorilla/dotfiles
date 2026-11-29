@@ -5,7 +5,7 @@
 // does one action and goes back to Normal mode. The Resize, Move, Scroll,
 // Search and Rename modes have their own keys. They do not keep the default
 // Ctrl keys that switch to other modes. Update the zjstatus hint line of a
-// mode in layouts/default.kdl when you change the keys of that mode.
+// mode in layouts/main.kdl when you change the keys of that mode.
 // The command palette (Ctrl+Space :) lists each action that is bound to a key
 // in any mode. The pane, tab and session blocks are palette-only: no key
 // enters these modes, so their keys never fire. Each bind there only puts an
@@ -301,7 +301,12 @@ theme_light "default-light"
 // The name of the default layout to load on startup
 // Default: "default"
 //
-// default_layout "compact"
+// Do not name the layout file "default". The session manager and the menu bar
+// start a new session with the bundled layout "default", not with the file
+// layouts/default.kdl. That session has no zjstatus, so follow-appearance.sh
+// does not run and the theme stays dark. Zellij lists the layout that this
+// option names first.
+default_layout "main"
 
 // The folder in which Zellij will look for layouts
 // (Requires restart)

@@ -45,7 +45,7 @@ The GitHub repo is public. Each tracked line is published.
 - Do not bind a window key of the Zellij terminal, for example Cmd+W. The window keeps these keys. The cheatsheet lists them.
 - Update `docs/cheatsheet.md` in the same commit as each keybinding change, in Zellij, nvim or fish. Add, change and remove rows, and correct the key path diagram if a Layer changes.
 - Before you finish, compare the cheatsheet with the configs. Each key in one must be in the other. Do not compare the Archived Ghostty Dotfile.
-- Update the zjstatus hint line of the mode in `home/dot_config/zellij/layouts/default.kdl` in the same commit as each Zellij key change.
+- Update the zjstatus hint line of the mode in `home/dot_config/zellij/layouts/main.kdl` in the same commit as each Zellij key change.
 
 ## Packages
 

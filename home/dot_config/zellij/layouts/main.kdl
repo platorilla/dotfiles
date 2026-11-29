@@ -1,0 +1,42 @@
+// The built-in tab bar is at the top. zjstatus is at the bottom. It shows the
+// mode and the keys of the mode, and a clock. Update the hint line of a mode
+// when you change the keys of that mode in config.kdl.
+// The colors follow the terminal theme. The pill reverses its color: the text
+// takes the background of the theme (white on light, black on dark). The other
+// text uses the default foreground (black on light, white on dark).
+// zjstatus also runs follow-appearance.sh every 5 seconds in each session. The
+// script prints nothing, so {command_appearance} is empty.
+layout {
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=1 borderless=true {
+            plugin location="file:~/.config/zellij/plugins/zjstatus.wasm" {
+                format_left  "{mode}"
+                format_right "{command_appearance}{command_clock}"
+                format_space ""
+
+                mode_normal       "#[fg=blue,bg=default,reverse,bold] NORMAL #[fg=default,bg=default] Ctrl+Space prefix"
+                mode_tmux         "#[fg=yellow,bg=default,reverse,bold] PREFIX #[fg=default,bg=default] v/s split  hjkl focus  x close  z zoom  c tab  n/p tab  1-9 go to tab  , rename tab  w sessions  d detach  [ scroll  r resize  m move  : palette  ? keys  Esc back"
+                mode_scroll       "#[fg=green,bg=default,reverse,bold] SCROLL #[fg=default,bg=default] j/k line  ^d/^u half  ^f/^b page  g/G top/end  / search  v edit  c copy output  q quit"
+                mode_enter_search "#[fg=green,bg=default,reverse,bold] ENTER SEARCH #[fg=default,bg=default] type the term  Enter search  Esc cancel"
+                mode_search       "#[fg=green,bg=default,reverse,bold] SEARCH #[fg=default,bg=default] n older  N newer  / new  c case  w wrap  o word  q quit"
+                mode_resize       "#[fg=magenta,bg=default,reverse,bold] RESIZE #[fg=default,bg=default] hjkl grow  HJKL shrink  +/- all  Esc done"
+                mode_move         "#[fg=magenta,bg=default,reverse,bold] MOVE #[fg=default,bg=default] hjkl move  n/p next/back  Esc done"
+                mode_rename_tab   "#[fg=cyan,bg=default,reverse,bold] RENAME #[fg=default,bg=default] type the name  Enter keep  Esc undo"
+                // zjstatus v0.25.0 has no rename_session key. RenameSession uses this line.
+                mode_default_to_mode "rename_tab"
+
+                command_clock_command  "date \"+%a %d %b %H:%M\""
+                command_clock_format   "#[fg=default,bg=default] {stdout} "
+                command_clock_interval "5"
+
+                command_appearance_command  "sh -c 'exec sh \"$HOME/.config/zellij/follow-appearance.sh\"'"
+                command_appearance_format   "{stdout}"
+                command_appearance_interval "5"
+            }
+        }
+    }
+}

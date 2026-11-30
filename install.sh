@@ -21,10 +21,8 @@ run changes nothing if nothing changed.
   (no option)       Install the prerequisites, Homebrew and chezmoi. Clone
                     the repo if there is no Checkout. Place the Dotfiles,
                     install the missing Packages and fish plugins, and make
-                    Homebrew fish the login shell. On macOS, make
-                    ~/Applications/Zellij.app if it is missing or older than
-                    Homebrew's zellij. On macOS and WSL, load the Appearance
-                    poller if it is not loaded.
+                    Homebrew fish the login shell. On macOS and WSL, load the
+                    Appearance poller if it is not loaded.
   --dotfiles-only   Place the Dotfiles only. Do not install the Packages and
                     do not change the login shell.
   --force           Let chezmoi overwrite or restore a Dotfile that changed in
@@ -217,45 +215,6 @@ repair_packages() {
     fi
 }
 
-# Zellij.app is the Terminal on macOS. `zellij setup --install-desktop-entry`
-# makes it as a copy of the zellij binary, and `brew upgrade zellij` does not
-# change the copy. A Zellij.app that is older than the zellij on PATH can fail
-# to reach the sessions, so Setup makes it again.
-zellij_app() { printf '%s/Applications/Zellij.app\n' "$HOME"; }
-brew_zellij() { printf '%s/bin/zellij\n' "$(brew --prefix)"; }
-
-# Print the version of Zellij.app, or nothing if there is no Zellij.app.
-zellij_app_version() {
-    local plist
-    plist="$(zellij_app)/Contents/Info.plist"
-    [ -f "$plist" ] || return 0
-    /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || true
-}
-
-# Print how Zellij.app differs from Homebrew's zellij. Return 1 if it differs.
-zellij_app_drift() {
-    local want have
-    want="$("$(brew_zellij)" --version | sed -n 's/^zellij //p')"
-    have="$(zellij_app_version)"
-    if [ -z "$have" ]; then
-        printf 'missing\n'
-        return 1
-    fi
-    if [ "$have" != "$want" ]; then
-        printf '%s, not %s\n' "$have" "$want"
-        return 1
-    fi
-}
-
-install_zellij_app() {
-    local zellij reason
-    zellij="$(brew_zellij)"
-    [ -x "$zellij" ] || die "$zellij not found. Fix the brew bundle errors, then run install.sh again."
-    reason="$(zellij_app_drift)" && return 0
-    log "Making $(zellij_app) ($reason)"
-    "$zellij" setup --install-desktop-entry
-}
-
 # The Appearance poller (ADR 0005) is a launchd agent on macOS and a systemd
 # user timer on WSL. The run_onchange script load-appearance-poller.sh loads
 # it when its file changes. Setup loads it again if it is not loaded.
@@ -430,17 +389,6 @@ check_packages() {
     fi
 }
 
-check_zellij_app() {
-    local reason
-    if [ ! -x "$(brew_zellij)" ]; then
-        report 'not checked' 'Zellij.app: zellij not installed'
-    elif reason="$(zellij_app_drift)"; then
-        report ok Zellij.app
-    else
-        report drift "Zellij.app: $reason"
-    fi
-}
-
 check_appearance_poller() {
     local blocker
     blocker="$(poller_blocker)"
@@ -525,13 +473,6 @@ check_drift() {
     else
         check_packages
     fi
-    if [ "$(uname -s)" = Darwin ]; then
-        if [ "$have_brew" = true ]; then
-            check_zellij_app
-        else
-            report 'not checked' 'Zellij.app: no Homebrew'
-        fi
-    fi
     if has_poller; then
         check_appearance_poller
     fi
@@ -592,9 +533,6 @@ main() {
     apply_dotfiles
     if [ "$dotfiles_only" = false ]; then
         repair_packages
-        if [ "$(uname -s)" = Darwin ]; then
-            install_zellij_app
-        fi
         load_appearance_poller
         set_login_shell
     fi

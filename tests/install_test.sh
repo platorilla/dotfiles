@@ -77,32 +77,6 @@ EOF
 sed -i.bak "s|@LOG@|$LOG|" "$FAKE/bin/fish"
 rm "$FAKE/bin/fish.bak"
 
-# zellij: the version is in $FAKE/zellij-version. `setup
-# --install-desktop-entry` writes a Zellij.app with only an Info.plist.
-echo 0.46.0 >"$FAKE/zellij-version"
-cat >"$FAKE/bin/zellij" <<EOF
-#!/bin/bash
-echo "zellij \$*" >>"$LOG"
-version="\$(cat "$FAKE/zellij-version")"
-case "\$*" in
---version) echo "zellij \$version" ;;
-'setup --install-desktop-entry')
-    mkdir -p "\$HOME/Applications/Zellij.app/Contents"
-    cat >"\$HOME/Applications/Zellij.app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleShortVersionString</key>
-    <string>\$version</string>
-</dict>
-</plist>
-PLIST
-    ;;
-*) echo "stub zellij: unexpected \$*" >&2; exit 2 ;;
-esac
-EOF
-
 # id and getent: the login shell is in $T/login-shell. They fail while
 # $T/broken exists.
 cat >"$STUBS/id" <<EOF
@@ -266,7 +240,6 @@ home_changes() {
 BREWFILE="$CHECKOUT/home/dot_Brewfile"
 FISH="$FAKE/bin/fish"
 
-# Setup makes Zellij.app only on macOS.
 on_macos() { [ "$(uname -s)" = Darwin ]; }
 
 # The Appearance poller on this Machine: macos, wsl, wsl-no-systemd or none.
@@ -309,11 +282,6 @@ expect_line 'not checked' Dotfiles
 expect_line 'not checked' Packages
 expect_line 'not checked' 'fish plugins'
 expect_line 'not checked' 'Login shell'
-if on_macos; then
-    expect_line 'not checked' 'Zellij.app: no Homebrew'
-else
-    expect_no_output Zellij.app
-fi
 expect_poller drift
 expect_no_output 'install.sh'
 assert "HOME unchanged" [ "$before" = "$(home_snapshot)" ]
@@ -337,9 +305,6 @@ expect_output 'Formula chezmoi needs to be installed'
 expect_line drift 'fish plugins'
 expect_output '+ jorgebucaran/fisher'
 expect_line drift "Login shell: /bin/zsh, not $FISH"
-if on_macos; then
-    expect_line drift 'Zellij.app: missing'
-fi
 expect_poller drift
 expect_no_output 'install.sh'
 expect_no_output 'config file template has changed'
@@ -367,7 +332,6 @@ assert "the chezmoi config selects symlink mode" \
 expect_no_call 'brew bundle install'
 expect_no_call 'fisher update'
 expect_no_call chsh
-expect_no_call 'zellij setup'
 if on_macos; then
     assert "the launchd agent is a copy" is_copy "$AGENT"
 fi
@@ -407,7 +371,6 @@ expect_line ok 'chezmoi config'
 expect_line ok Dotfiles
 expect_no_output Packages
 expect_no_output 'Login shell'
-expect_no_output Zellij.app
 expect_no_output 'Appearance poller'
 
 echo "== --check after Setup --dotfiles-only finds what the full Setup would do"
@@ -428,9 +391,6 @@ fi
 expect_line drift Packages
 expect_line drift 'fish plugins'
 expect_line drift 'Login shell'
-if on_macos; then
-    expect_line drift 'Zellij.app: missing'
-fi
 expect_poller drift
 
 echo "== Setup installs the Packages and changes the login shell"
@@ -440,11 +400,6 @@ expect_status 0
 expect_call 'brew bundle --global'
 expect_call "fish -c fisher update"
 expect_call "chsh -s $FISH"
-if on_macos; then
-    expect_call 'zellij setup --install-desktop-entry'
-else
-    expect_no_call 'zellij setup'
-fi
 expect_poller_load 'systemctl --user restart zellij-follow-appearance.timer'
 run_install_sh --check
 expect_status 0
@@ -452,9 +407,6 @@ expect_line ok Dotfiles
 expect_line ok Packages
 expect_line ok 'fish plugins'
 expect_line ok 'Login shell'
-if on_macos; then
-    expect_line ok Zellij.app
-fi
 expect_poller ok
 
 echo "== Setup repairs the Packages, fish plugins and Appearance poller that changed by hand"
@@ -494,25 +446,8 @@ expect_no_call 'brew bundle --global'
 expect_no_call 'fisher update'
 expect_no_call chsh
 expect_no_call sudo
-expect_no_call 'zellij setup'
 expect_no_call 'launchctl bootstrap'
 expect_no_call 'systemctl --user enable'
-
-if on_macos; then
-    echo "== Setup makes Zellij.app again after an upgrade of zellij"
-    echo 0.47.0 >"$FAKE/zellij-version"
-    : >"$LOG"
-    run_install_sh --check
-    expect_status 1
-    expect_line drift 'Zellij.app: 0.46.0, not 0.47.0'
-    expect_no_call 'zellij setup'
-    run_install_sh
-    expect_status 0
-    expect_call 'zellij setup --install-desktop-entry'
-    run_install_sh --check
-    expect_status 0
-    expect_line ok Zellij.app
-fi
 
 echo "== --check finds a deleted Dotfile"
 rm "$T/home/.vimrc"

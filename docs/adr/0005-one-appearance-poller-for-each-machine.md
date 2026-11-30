@@ -24,7 +24,7 @@ flowchart LR
 
 | Platform | Source | Reason |
 |---|---|---|
-| macOS | `defaults read -g AppleInterfaceStyle` | The Zellij terminal does not read the macOS appearance and sends no CSI 2031 report to Zellij (ADR 0004). |
+| macOS | `defaults read -g AppleInterfaceStyle` | With the Zellij terminal (ADR 0004), the window sent no CSI 2031 report to Zellij. With Ghostty (ADR 0006), Zellij asks only when a client starts, so a session made inside Zellij starts dark. nvim also reads the poller file. |
 | WSL | `reg.exe query HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize /v AppsUseLightTheme` | Windows Terminal sends no CSI 2031 report. The pull request that adds the reports was closed without a merge ([microsoft/terminal#20335](https://github.com/microsoft/terminal/pull/20335)). |
 | Other Linux | None | Zellij 0.46.0 subscribes to CSI 2031 when a client starts, and follows each report of the Terminal ([source](https://github.com/zellij-org/zellij/blob/v0.46.0/zellij-client/src/lib.rs#L74)). |
 

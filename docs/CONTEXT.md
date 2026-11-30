@@ -28,10 +28,6 @@ _Avoid_: config, config file
 Software this repo installs on a Machine, whatever installer it uses.
 _Avoid_: tool, app
 
-**Archived**:
-Describes a Dotfile that stays in the repo for history but is no longer maintained. Setup still places it, but no rule or doc keeps it up to date.
-_Avoid_: deprecated, legacy, retired
-
 **Local override**:
 An untracked file on one Machine that a Dotfile includes, holding settings or Packages that are specific to that Machine or Private.
 _Avoid_: vars, host vars
@@ -59,7 +55,7 @@ _Avoid_: private (for credentials)
 ### Layers
 
 **Terminal**:
-The program that draws the window and turns each key press into bytes for the programs inside it, such as Ghostty, Windows Terminal or the Zellij terminal.
+The program that draws the window and turns each key press into bytes for the programs inside it, such as Ghostty or Windows Terminal.
 _Avoid_: emulator, console
 
 **Multiplexer**:

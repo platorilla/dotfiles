@@ -1,48 +1,30 @@
 # Key cheatsheet
 
-This file lists the keys of the Zellij terminal, Zellij, nvim and fish. Use it to find the key for an action and to see which Layer reads the key.
+This file lists the keys of Ghostty, Zellij, nvim and fish. Use it to find the key for an action and to see which Layer reads the key.
 
-On macOS, the Terminal is the Zellij terminal (Zellij.app). On WSL, the Terminal is Windows Terminal, so the Cmd shortcuts, the window keys and the Option keys do not apply. The Zellij and nvim keys are the same on both Platforms.
+The Cmd shortcuts and the Option keys are for macOS with Ghostty. On WSL, the Terminal is Windows Terminal, so these keys can be different. The Zellij and nvim keys are the same on both Platforms.
 
 ## Key path
 
-A key press goes through the Layers in this order. On macOS, one program fills two Layers: the Zellij terminal is the Terminal and the Multiplexer. In Normal mode, Zellij binds only Ctrl+Space and the Cmd shortcuts. Zellij sends all other keys to the pane, so that nvim and fish get all Alt and Ctrl keys.
+A key press goes through the Layers in this order. In Normal mode, Zellij binds only Ctrl+Space. Zellij sends all other keys to the pane, so that nvim and fish get all Alt and Ctrl keys.
 
 ```mermaid
 flowchart LR
-    K[Key press] --> W[Zellij terminal window]
-    W -->|window keys: Cmd+C, Cmd+V, Cmd+=, Cmd+-, Cmd+0, Cmd+N, Cmd+W, Cmd+Q, Cmd+H, Cmd+M| WA[Window action]
-    W -->|Cmd as Super, Option as Alt, other keys| Z[Zellij Normal mode]
+    K[Key press] --> G[Ghostty]
+    G -->|Cmd shortcut: sent as Alt+key| Z[Zellij]
+    G -->|Option+Left and Option+Right: sent as Alt arrow sequences| Z
+    G -->|other keys| Z
     Z -->|Ctrl+Space| P[Zellij prefix table]
-    Z -->|Cmd shortcut: written as Alt+key| F[fish or nvim in the pane]
-    Z -->|all other keys| F
+    Z -->|all other keys| F[fish or nvim in the pane]
     F -->|fish keys| FI[Alt+Left, Alt+Right, Alt+s, Alt+p, Ctrl+Space, Ctrl+n]
     F -->|nvim keys| NV[Alt+key maps, Ctrl+o, Ctrl+h, Ctrl+n, Ctrl+p, leader keys]
 ```
 
-## Window keys
-
-The Zellij terminal window keeps these keys. They do not reach Zellij.
-
-| Key | Action |
-|---|---|
-| Cmd+C | Copy the selected text. Only when text is selected |
-| Cmd+V | Paste |
-| Cmd+= / Cmd+- / Cmd+0 | Make the text larger / smaller / the configured size |
-| Cmd+N | Open a new window. Each window opens a new session |
-| Cmd+W | Close the window. The session detaches and continues to run |
-| Cmd+Q | Quit Zellij.app |
-| Cmd+H / Cmd+M | Hide the window / minimize the window |
-
-A drag selects text in one pane. Zellij does this selection. A Shift+drag selects text across the panes. The window does this selection.
-
-To go to a named session, press Ctrl+Space `w` (session manager). To end a session that you do not need, press Ctrl+Space `q`, not Cmd+W.
-
 ## Cmd shortcuts
 
-The Zellij terminal sends Cmd as the Super modifier. In Normal mode, Zellij binds each Cmd shortcut (`Super` in `config.kdl`) and writes Alt+key (ESC and the key) to the pane. nvim maps the `<M-key>` form. Each map works in normal, insert and visual mode. Only the exceptions are in the table. In the other Zellij modes, the Cmd shortcuts do nothing.
+Ghostty sends each Cmd shortcut as Alt+key (ESC and the key). nvim maps the `<M-key>` form. Each map works in normal, insert and visual mode. Only the exceptions are in the table.
 
-| Cmd shortcut | Zellij writes | nvim map | nvim action |
+| Cmd shortcut | Ghostty sends | nvim map | nvim action |
 |---|---|---|---|
 | Cmd+P | Alt+p | `<M-p>` | Quick open (find files) |
 | Cmd+Shift+P | Alt+Shift+p | `<M-P>` | Command palette |
@@ -57,7 +39,7 @@ Do not use the Alt+key keys at the fish prompt. fish reads Alt+s as "put `sudo` 
 
 ## Option+Left and Option+Right
 
-The Zellij terminal sends both Option keys as Alt (`macos_option_as_alt "both"` in `config.kdl`). Option+Left and Option+Right arrive as the Alt arrow sequences, not as ESC b and ESC f. So nvim can tell Option+Left from Cmd+B, which arrives as ESC b.
+Ghostty sends the Alt arrow sequences for these keys. The Ghostty default sends ESC b for Option+Left, which is the byte sequence of Cmd+B. nvim could not tell the two keys apart.
 
 | Key | fish | nvim |
 |---|---|---|

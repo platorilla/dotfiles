@@ -53,8 +53,6 @@ edit to the Checkout. Templates, such as `gpg-agent.conf`, are copies.
        `brew bundle --global` and `fisher update`, and loads the Appearance
        poller.
     1. Installs the Packages and fish plugins that are still missing.
-    1. On macOS, makes `~/Applications/Zellij.app`, the Terminal. It makes
-       the app again when the app is older than Homebrew's zellij.
     1. On macOS and WSL, loads the Appearance poller if it is not loaded
        (see [ADR 0005](docs/adr/0005-one-appearance-poller-for-each-machine.md)).
     1. Makes Homebrew fish the login shell.
@@ -69,24 +67,21 @@ edit to the Checkout. Templates, such as `gpg-agent.conf`, are copies.
    [Adding Machine-specific settings](#adding-machine-specific-settings).
 
 1. Open a new Terminal and make sure that fish starts with no errors. On
-   macOS, the Terminal is Zellij.app in `~/Applications`. On WSL, the
-   Terminal is Windows Terminal.
+   macOS, the Terminal is Ghostty. On WSL, the Terminal is Windows Terminal.
 
-### Using Zellij.app on macOS
+### Using Ghostty on macOS
 
-Zellij.app is the Terminal and the Multiplexer in one program (see
-[ADR 0004](docs/adr/0004-zellij-is-the-terminal-on-macos.md)).
+Ghostty is the Terminal, and Zellij is the Multiplexer inside it (see
+[ADR 0006](docs/adr/0006-ghostty-is-the-terminal-on-macos.md)).
 [`docs/cheatsheet.md`](docs/cheatsheet.md) lists the keys.
 
-- Each window opens a new session. To go to a named session, or to make one,
-  press `Ctrl+Space w` (session manager).
-- `Cmd+W` closes the window and detaches the session. The session continues
-  to run. To end a session, press `Ctrl+Space q`.
+- Ghostty sends each Cmd shortcut to nvim as an Alt key. The Ghostty Dotfile
+  binds them.
 - The theme follows the macOS appearance in 5 seconds or less. The
-  Appearance poller, a launchd agent, applies it to each session (see
+  Appearance poller, a launchd agent, applies it to each Zellij session (see
   [ADR 0005](docs/adr/0005-one-appearance-poller-for-each-machine.md)).
-- The Ghostty Dotfile is Archived. chezmoi still places it, so Ghostty works
-  as a fallback where it is installed. Setup does not install Ghostty.
+- To start Zellij from Ghostty, run `zellij`. Press `Ctrl+Space w` for the
+  session manager.
 
 ### Setting up the Windows side of WSL
 
@@ -148,10 +143,9 @@ each Setup step:
   step. This counts as Drift.
 
 The steps are the apt prerequisites (Linux only), Homebrew, the Checkout, the
-chezmoi config, the Dotfiles, the Packages, Zellij.app (macOS only), the
-Appearance poller (macOS and WSL only), the fish plugins and the login shell.
-Outdated Packages are not Drift. A Zellij.app that is older than Homebrew's
-zellij is Drift. An Appearance poller that is not loaded is Drift. If the Mac
+chezmoi config, the Dotfiles, the Packages, the Appearance poller (macOS and
+WSL only), the fish plugins and the login shell. Outdated Packages are not
+Drift. An Appearance poller that is not loaded is Drift. If the Mac
 has no GUI session or WSL has no systemd, the line is `ok`, because Setup
 cannot load the poller.
 
@@ -212,7 +206,7 @@ Dotfile below includes its Local override if the file exists:
 ## Testing install.sh
 
 The test runs `install.sh` with a scratch home directory and stubs for
-`brew`, `fish`, `zellij`, `chsh` and `sudo`, so it changes nothing on the
+`brew`, `fish`, `chsh` and `sudo`, so it changes nothing on the
 Machine and installs no Package. It needs `git` and chezmoi.
 
 1. Run the test:
@@ -224,12 +218,6 @@ Machine and installs no Package. It needs `git` and chezmoi.
 1. Make sure that the last line of the output is `All tests passed.`
 
 ## Known limitations
-
-### The Zellij terminal does not read the macOS appearance
-
-Zellij.app opens each window with the dark theme. In light mode, the
-Appearance poller changes the session to the light theme in 5 seconds or
-less.
 
 ### On Linux, Zellij can be dark in light mode
 
@@ -252,9 +240,8 @@ To give a session the light theme, do one of these steps:
 
 ### The backgrounds of nvim and Zellij are different
 
-Zellij uses its bundled `default` and `default-light` themes until the theme
-choice in [ADR 0004](docs/adr/0004-zellij-is-the-terminal-on-macos.md) is
-made. nvim uses onedark and onelight, which have other background colors.
+Zellij uses its bundled `default` and `default-light` themes. nvim uses
+onedark and onelight, which have other background colors.
 
 When you upgrade Zellij, check if these limitations are still there.
 

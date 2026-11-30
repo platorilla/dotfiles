@@ -1,8 +1,5 @@
-# ARCHIVED. Ghostty is not the Terminal of this repo any more. Zellij.app is
-# the Terminal on macOS (docs/adr/0004-zellij-is-the-terminal-on-macos.md).
-# This file stays for history and as a fallback: chezmoi still places it, but
-# the Brewfile does not install Ghostty and docs/cheatsheet.md does not list
-# the keys of this file. Do not update this file with keybinding changes.
+# Ghostty is the Terminal on macOS (docs/adr/0006-ghostty-is-the-terminal-on-macos.md).
+# docs/cheatsheet.md lists the keys of this file. Change both in one commit.
 
 font-family = ComicShannsMono Nerd Font Mono
 theme = light:Atom One Light,dark:Andromeda

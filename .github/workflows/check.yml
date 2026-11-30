@@ -72,14 +72,17 @@ jobs:
           test ! -L ~/.gnupg/gpg-agent.conf
           test "$(stat -c %a ~/.gnupg 2>/dev/null || stat -f %Lp ~/.gnupg)" = 700
           test -L ~/.config/zellij/follow-appearance.sh
+          ghostty="$HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty"
           if [ "$RUNNER_OS" = macOS ]; then
             grep -q 'pinentry-mac' ~/.gnupg/gpg-agent.conf
+            test -L "$ghostty"
             agent=~/Library/LaunchAgents/dotfiles.zellij-follow-appearance.plist
             test -f "$agent"
             test ! -L "$agent"
             plutil -lint "$agent"
           else
             grep -q 'pinentry-curses' ~/.gnupg/gpg-agent.conf
+            test ! -e "$ghostty"
             # The runner is not WSL, so chezmoi places no systemd units.
             test ! -e ~/.config/systemd
           fi
@@ -94,7 +97,8 @@ jobs:
           fail() { echo "Brewfile check failed: $*"; exit 1; }
           [ -z "$winget" ] || fail "winget entries outside WSL: $winget"
           if [ "$RUNNER_OS" = macOS ]; then
-            has "$casks" font-comic-shanns-mono-nerd-font || fail "the font of the Zellij terminal missing on macOS"
+            has "$casks" ghostty || fail "ghostty cask missing on macOS"
+            has "$casks" font-comic-shanns-mono-nerd-font || fail "the Ghostty font missing on macOS"
             has "$formulae" pinentry-mac || fail "pinentry-mac missing on macOS"
             ! has "$formulae" keychain || fail "keychain listed on macOS"
           else

@@ -1,8 +1,8 @@
-// In Normal mode, Zellij binds only Ctrl+Space (the tmux-style prefix) and the
-// Cmd shortcuts, so that all Alt and Ctrl keys reach nvim and fish. The Zellij
-// terminal sends Cmd as Super. Each Super bind writes ESC and the key, which
-// nvim reads as Alt+key (docs/cheatsheet.md). Each key after the prefix
-// does one action and goes back to Normal mode. The Resize, Move, Scroll,
+// In Normal mode, Zellij binds only Ctrl+Space (the tmux-style prefix), so that
+// all Alt and Ctrl keys reach nvim and fish. Ghostty owns the Cmd shortcuts: it
+// sends each one as Alt+key, which nvim reads (config.ghostty,
+// docs/cheatsheet.md). Each key after the prefix does one action and goes back
+// to Normal mode. The Resize, Move, Scroll,
 // Search and Rename modes have their own keys. They do not keep the default
 // Ctrl keys that switch to other modes. Update the zjstatus hint line of a
 // mode in layouts/main.kdl when you change the keys of that mode.
@@ -13,14 +13,19 @@
 keybinds clear-defaults=true {
     normal {
         bind "Ctrl Space" { SwitchToMode "Tmux"; }
-        bind "Super p" { Write 27 112; }
-        bind "Super Shift p" { Write 27 80; }
-        bind "Super Shift f" { Write 27 70; }
-        bind "Super b" { Write 27 98; }
-        bind "Super s" { Write 27 115; }
-        bind "Super j" { Write 27 106; }
-        bind "Super /" { Write 27 47; }
-        bind "Super Shift v" { Write 27 86; }
+        // ARCHIVED. These binds made the Cmd shortcuts work in the Zellij terminal
+        // (ADR 0004, superseded by ADR 0006). Ghostty owns the Cmd shortcuts now.
+        // No rule or doc keeps these lines up to date. To use them, run
+        // `zellij terminal`, remove the comment marks and make sure that Ghostty
+        // does not bind the same keys.
+        // bind "Super p" { Write 27 112; }
+        // bind "Super Shift p" { Write 27 80; }
+        // bind "Super Shift f" { Write 27 70; }
+        // bind "Super b" { Write 27 98; }
+        // bind "Super s" { Write 27 115; }
+        // bind "Super j" { Write 27 106; }
+        // bind "Super /" { Write 27 47; }
+        // bind "Super Shift v" { Write 27 86; }
     }
     tmux {
         bind "v" { NewPane "Right"; SwitchToMode "Normal"; }
@@ -237,14 +242,16 @@ web_client {
     font "monospace"
 }
 
-// The Zellij terminal (`zellij terminal`, Zellij.app) is the Terminal on macOS
-// (docs/adr/0004-zellij-is-the-terminal-on-macos.md). Do not add a theme
-// block here: it overrides theme_dark and theme_light. The cursor takes the
-// colour of the text under it.
+// The Zellij terminal (`zellij terminal`) is not the Terminal of this repo: Ghostty
+// is (docs/adr/0006-ghostty-is-the-terminal-on-macos.md). Setup does not make
+// Zellij.app, and this block is only for a manual run of `zellij terminal`. In
+// that window the Cmd shortcuts do nothing, because Ghostty owns them. Do not
+// add a theme block here: it overrides theme_dark and theme_light.
 terminal {
     font "ComicShannsMono Nerd Font Mono"
     font_size 13
     macos_option_as_alt "both"
+    cursor_style "block"
 }
 
 // Use a simplified UI without special fonts (arrow glyphs)

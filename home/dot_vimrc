@@ -109,6 +109,7 @@ Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 call plug#end()
 
 let g:camelcasemotion_key = '<leader>'
+let NERDTreeShowHidden = 1
 nnoremap <leader>N :NERDTreeToggle<cr>
 nnoremap <leader>P :FZF -i<cr>
 nnoremap <leader>R :source $MYVIMRC<cr>

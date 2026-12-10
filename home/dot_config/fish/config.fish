@@ -82,6 +82,15 @@ set fish_cursor_external block
 set fish_cursor_visual block
 set fish_vi_force_cursor 1
 
+# In a Zellij session, start the script that names each tab after its focused
+# pane. The script runs one copy for each session, so each new pane can start
+# it. nohup keeps the script alive when the pane that started it closes.
+if status is-interactive; and set --query ZELLIJ_SESSION_NAME
+    and test -f $HOME/.config/zellij/tab-follows-pane.sh
+    command nohup sh $HOME/.config/zellij/tab-follows-pane.sh </dev/null >/dev/null 2>&1 &
+    disown
+end
+
 # Local overrides (not managed by dotfiles)
 if test -f "$__fish_config_dir/config.fish.local"
     source "$__fish_config_dir/config.fish.local"

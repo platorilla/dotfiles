@@ -274,6 +274,8 @@ if OS.mac?
   cask "font-comic-shanns-mono-nerd-font"
   # Terminal emulator that uses platform-native UI and GPU acceleration
   cask "ghostty"
+  # Knowledge base that works on top of a local folder of plain text Markdown files
+  cask "obsidian"
 end
 
 # ---------------------------------------------------------------------------

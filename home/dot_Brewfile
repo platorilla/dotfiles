@@ -190,6 +190,8 @@ brew "ytt"
 brew "terraform-docs"
 # Token-saving proxy for shell output, Apache-2.0 edition
 brew "rtk-ai/tap/rtk-oss", trusted: true
+# CLI tool for analyzing Claude Code usage from local JSONL files
+brew "ccusage"
 
 # ---------------------------------------------------------------------------
 # Containers and virtualization

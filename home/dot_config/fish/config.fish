@@ -95,8 +95,3 @@ end
 if test -f "$__fish_config_dir/config.fish.local"
     source "$__fish_config_dir/config.fish.local"
 end
-# lean-ctx shell hook — begin
-if test -f "$HOME/.config/lean-ctx/shell-hook.fish"
-    source "$HOME/.config/lean-ctx/shell-hook.fish"
-end
-# lean-ctx shell hook — end

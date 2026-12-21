@@ -230,6 +230,8 @@ brew "eksctl"
 brew "hashicorp/tap/terraform"
 # Open-source, drop-in replacement for Terraform (Infrastructure as Code)
 brew "opentofu"
+# Thin wrapper for Terraform, for example for locking state
+brew "terragrunt"
 
 # ---------------------------------------------------------------------------
 # Security and secrets

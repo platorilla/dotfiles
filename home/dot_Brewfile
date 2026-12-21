@@ -35,6 +35,7 @@
 tap "hashicorp/tap", trusted: true
 tap "replicatedhq/replicated"
 tap "huseyinbabal/tap", trusted: true
+tap "rtk-ai/tap", trusted: true
 
 # ---------------------------------------------------------------------------
 # Modern CLI replacements (newer Packages that replace classic Unix commands)
@@ -187,6 +188,8 @@ brew "kustomize"
 brew "ytt"
 # Tool to generate documentation from Terraform modules
 brew "terraform-docs"
+# Token-saving proxy for shell output, Apache-2.0 edition
+brew "rtk-ai/tap/rtk-oss", trusted: true
 
 # ---------------------------------------------------------------------------
 # Containers and virtualization

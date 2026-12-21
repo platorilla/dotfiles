@@ -34,7 +34,6 @@
 # ---------------------------------------------------------------------------
 tap "hashicorp/tap", trusted: true
 tap "replicatedhq/replicated"
-tap "yvgude/lean-ctx"
 tap "huseyinbabal/tap", trusted: true
 
 # ---------------------------------------------------------------------------
@@ -188,8 +187,6 @@ brew "kustomize"
 brew "ytt"
 # Tool to generate documentation from Terraform modules
 brew "terraform-docs"
-# Local engine for the LeanCTX Context Gateway for AI Systems
-brew "yvgude/lean-ctx/lean-ctx", trusted: true
 
 # ---------------------------------------------------------------------------
 # Containers and virtualization
